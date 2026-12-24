@@ -2,6 +2,10 @@ import { useState } from "react";
 import { GraduationCap, LockKeyhole, UserRound, Eye, EyeOff, Menu, X } from "lucide-react";
 import "./App.css";
 import Home from "./pages/Home";
+import Ask from "./pages/Ask";
+import Plan from "./pages/Plan";
+import Table from "./pages/Table";
+import "./pages/Pages.css";
 import Sidebar from "./components/Sidebar";
 import en from "./translations/en";
 import ar from "./translations/ar";
@@ -149,15 +153,11 @@ function App() {
             />
 
             <main className="dashboard-content">
-              {activePage === "home" && <Home t={t} />}
-
-              {activePage !== "home" && (
-                <h2>
-                  {activePage === "ask" ? t.ask :
-                    activePage === "plan" ? t.plan :
-                      t.table}
-                </h2>
-              )}
+              {/* All pages stay loaded and only one is visible, so answers and chat are not lost when switching */}
+              <div hidden={activePage !== "home"}><Home t={t} /></div>
+              <div hidden={activePage !== "ask"}><Ask t={t} language={language} /></div>
+              <div hidden={activePage !== "plan"}><Plan t={t} language={language} goToTable={() => { setActivePage("table"); window.scrollTo(0, 0); }} /></div>
+              <div hidden={activePage !== "table"}><Table t={t} language={language} /></div>
             </main>
 
           </div>

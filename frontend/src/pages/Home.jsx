@@ -1,7 +1,10 @@
-
 import { GraduationCap, BookOpen } from "lucide-react";
+import { getPlan } from "../api";
+import useLoad from "../useLoad";
 
 function Home({ t }) {
+  const plan = useLoad(getPlan); // same numbers as the Plan page
+
   return (
     <div className="home-page">
 
@@ -20,8 +23,8 @@ function Home({ t }) {
           </div>
           <div>
             <p>{t.gpa}</p>
-            <h3>3.45</h3>
-            <span>Out of 4.00</span>
+            <h3>{plan?.officialGpa}</h3>
+            <span>{t.homePage.outOf}</span>
           </div>
         </div>
 
@@ -31,7 +34,7 @@ function Home({ t }) {
           </div>
           <div>
             <p>{t.completedHours}</p>
-            <h3>72</h3>
+            <h3>{plan?.officialHours}</h3>
             <span>{t.creditHours}</span>
           </div>
         </div>
