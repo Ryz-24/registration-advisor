@@ -1,6 +1,7 @@
 """Tries Gemini for real. Run from the backend folder:
     python -m app.ai.check
 Never prints the key."""
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -23,8 +24,9 @@ if __name__ == "__main__":
     me = {"name": "سارة محمود", "username": "2024-0457"}
     for text in REQUESTS:
         clean = redact(text, me)
+        start = time.monotonic()
         r = intent.understand(clean, to_engine)
-        print("\nSENT:", clean, "\n  AI used:", r["used_ai"])
+        print("\nSENT:", clean, "\n  AI used:", r["used_ai"], f" seconds: {time.monotonic() - start:.1f}")
         for name in ("conditions", "preferences"):
             print(f"  {name}:", [{k: v for k, v in to_site(w).items() if k != "words"} for w in r[name]])
         print("  not understood:", r["not_understood"], " wants to break rules:", r["rule_request"])
@@ -33,6 +35,9 @@ if __name__ == "__main__":
         print("\nASKED:", text, "\n  AI used:", r["used_ai"], " answer:", r["answer"], " see:", r["see"])
         print("  source:", [(s["article"], s["page"], s["quote"]) for s in r["sources"]])
     with db.connect() as con:
+        last = con.execute("SELECT model, received FROM ai_log WHERE ok = 1 AND purpose = 'request' ORDER BY id DESC LIMIT 1").fetchone()
         bad = con.execute("SELECT model, received FROM ai_log WHERE ok = 0 ORDER BY id DESC LIMIT 5").fetchall()
+    if last:
+        print("\nLast request answer, as Gemini wrote it:", last["model"], last["received"])
     if bad:
         print("\nProblems with Gemini:", [(b["model"], b["received"][:80]) for b in bad])

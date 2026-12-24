@@ -14,6 +14,7 @@ URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateConten
 # Tried in this order: if one is busy, over its limit or retired, the next is used.
 MODELS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]
 SECONDS = 20  # in total; after that the site continues without AI
+_resting = {}  # a model that just failed is skipped for a minute, so nobody waits for it twice
 
 
 class NoAI(Exception):
@@ -56,22 +57,26 @@ def ask_json(purpose, instructions, text, schema):
     strict = {"temperature": 0, "responseFormat": {"text": {"mimeType": "application/json", "schema": schema}}}
     simple = {"responseMimeType": "application/json"}  # the older way to ask for JSON
     end, why = time.monotonic() + SECONDS, "NO_ANSWER"
-    for model in _models():
+    models = _models()
+    awake = [m for m in models if _resting.get(m, 0) < time.monotonic()] or models
+    for model in awake:
         for config in (strict, simple):
             left = end - time.monotonic()
             if left < 2:
                 raise NoAI("TOO_SLOW")
             try:
-                r = _send(URL.format(model), {"x-goog-api-key": key}, {**body, "generationConfig": config}, min(left, 12))
+                r = _send(URL.format(model), {"x-goog-api-key": key}, {**body, "generationConfig": config}, min(left, 8))
             except httpx.HTTPError as e:
                 why = type(e).__name__
                 _log(purpose, model, message, why, 0)
+                _resting[model] = time.monotonic() + 60
                 break  # network trouble: try the next model
             if r.status_code == 400 and config is strict:
                 why = "HTTP 400"
                 continue  # this model does not know the strict form
             if r.status_code != 200:
                 why = f"HTTP {r.status_code}"
+                _resting[model] = time.monotonic() + 60
                 _log(purpose, model, message, why, 0)
                 break
             try:

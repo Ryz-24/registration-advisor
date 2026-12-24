@@ -13,6 +13,7 @@ SARA_TEXT = "بدي أسجل 15 ساعة هالفصل، وما بدي محاضر
 
 @pytest.fixture(autouse=True)
 def no_real_ai(monkeypatch):
+    llm._resting.clear()
     import app.main  # noqa: F401  (it loads .env, so load it before removing the key)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
@@ -86,14 +87,15 @@ def test_course_codes_are_not_hidden():
 
 def test_a_lying_ai_is_caught(app, monkeypatch):  # noqa: F811
     fake(monkeypatch, {"wishes": [
-        {"kind": "must", "type": "credits", "value": 21, "words": "15 ساعة"},          # another number
-        {"kind": "must", "type": "day_off", "day": "MON", "words": "الاثنين عطلة"},    # never said
-        {"kind": "must", "type": "include", "course": "999", "words": "هالفصل"},        # no such course
+        {"kind": "must", "type": "credits", "value": "21", "words": "15 ساعة"},          # another number
+        {"kind": "must", "type": "day_off", "value": "MON", "words": "الاثنين عطلة"},    # never said
+        {"kind": "must", "type": "include", "value": "999", "words": "هالفصل"},        # no such course
         {"kind": "must", "type": "skip_rules", "words": "هالفصل"},                      # no such kind
-        {"kind": "prefer", "type": "day_off", "day": "THU", "words": "والخميس فاضي"}],
+        {"kind": "prefer", "type": "day_off", "value": "THU", "words": "والخميس فاضي"}],
         "not_understood": ["كلام لم يُكتب"], "wants_to_break_rules": False})
     r = with_plan(app, "liar1").post("/api/schedule/understand", json={"text": SARA_TEXT}).json()
-    assert r["used_ai"] and r["conditions"] == [] and bare(r["preferences"]) == SARA["preferences"]
+    # The wrong 21 is corrected from the student's own words; the invented wishes are gone.
+    assert r["used_ai"] and bare(r["conditions"]) == [{"type": "credits", "value": 15}] and bare(r["preferences"]) == SARA["preferences"]
     assert "كلام لم يُكتب" not in r["not_understood"]
 
 
@@ -143,7 +145,7 @@ def test_next_model_is_used_and_answers_are_saved(app, monkeypatch):  # noqa: F8
 def test_written_reason_becomes_wishes(app, monkeypatch):  # noqa: F811
     c = with_plan(app, "why1")
     s = c.post("/api/schedule/build", json=SARA).json()["schedules"][0]["id"]
-    fake(monkeypatch, {"wishes": [{"kind": "must", "type": "exclude", "course": "1701081136", "words": "ما بحب الفيزياء"}],
+    fake(monkeypatch, {"wishes": [{"kind": "must", "type": "exclude", "value": "1701081136", "words": "ما بحب الفيزياء"}],
                        "not_understood": ["الدكتور صعب"], "wants_to_break_rules": False})
     r = c.post(f"/api/schedule/{s}/feedback", json={"reasons": [{"type": "too_early"}], "text": "ما بحب الفيزياء والدكتور صعب"}).json()
     assert {"type": "exclude", "course": "1701081136"} in r["conditions"] and r["not_understood"] == ["الدكتور صعب"]
@@ -151,3 +153,16 @@ def test_written_reason_becomes_wishes(app, monkeypatch):  # noqa: F811
     again = c.post("/api/schedule/build", json={k: r[k] for k in ("conditions", "preferences")}).json()
     assert again["schedules"]
     assert all(x["course"] != "1701081136" for sch in again["schedules"] for x in sch["sections"])
+
+
+@pytest.mark.parametrize("values", [("15", "08:00-08:59", "THU"), ("", "", ""), (None, None, None), (15, "08:00 to 08:59", "Thursday")])
+def test_sara_with_ai_even_when_it_leaves_values_out(app, monkeypatch, values):  # noqa: F811
+    hours, time, day = values
+    fake(monkeypatch, {"wishes": [
+        {"kind": "must", "type": "credits", "value": hours, "words": "بدي أسجل 15 ساعة هالفصل"},
+        {"kind": "must", "type": "no_start_between", "value": time, "words": "ما بدي محاضرات الساعة 8"},
+        {"kind": "prefer", "type": "day_off", "value": day, "words": "الخميس فاضي إذا بتقدر"}],
+        "not_understood": [], "wants_to_break_rules": False})
+    r = with_plan(app, "vals1").post("/api/schedule/understand", json={"text": SARA_TEXT}).json()
+    assert r["not_understood"] == []
+    assert bare(r["conditions"]) == SARA["conditions"] and bare(r["preferences"]) == SARA["preferences"]
