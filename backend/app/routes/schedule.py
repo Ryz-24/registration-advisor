@@ -6,6 +6,8 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from app import store
+from app.ai import guide_qa
+from app.ai.intent import understand
 from app.ai.redact import redact
 from app.auth import only
 from app.db import connect, dump
@@ -29,6 +31,11 @@ class Reason(BaseModel):
 
 class Feedback(BaseModel):
     reasons: list[Reason] = Field(default=[], max_length=5)
+    text: str = Field(default="", max_length=1000)
+
+
+class Text(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
 
 
 class Ask(BaseModel):
@@ -93,6 +100,24 @@ def _mine(con, schedule_id, user):
     return row
 
 
+@router.post("/schedule/understand")
+def read_request(body: Text, user=only("student")):
+    """Shows what we understood. Nothing is built until the student agrees."""
+    student, d = store.student_of(user["id"]), store.data()
+    got = understand(redact(body.text, user, d["courses"]), to_engine)
+    # Ask the engine itself which wishes break a rule: one place decides.
+    refused = build(student, d["courses"], d["sections"], d["guide"], got["conditions"])["refused"]
+    if got.pop("rule_request"):
+        refused.append({"rule": None, "ok": False, "code": "RULES_CANNOT_CHANGE", "params": {}, "source": None})
+    return {**got, "conditions": [to_site(w) for w in got["conditions"]],
+            "preferences": [to_site(w) for w in got["preferences"]], "refused": refused}
+
+
+@router.post("/ask")
+def ask_guide(body: Text, user=only("student")):
+    return guide_qa.answer(redact(body.text, user, store.data()["courses"]))
+
+
 @router.post("/schedule/build")
 def build_schedules(body: Build, user=only("student")):
     student, d = store.student_of(user["id"]), store.data()
@@ -153,7 +178,7 @@ def not_for_me(schedule_id: int, body: Feedback, user=only("student")):
         row = _mine(con, schedule_id, user)
         s = json.loads(row["data"])
         con.execute("INSERT INTO feedback (schedule_id, reasons, created) VALUES (?,?,?)",
-                    (schedule_id, dump([r.model_dump() for r in body.reasons]), store.now()))
+                    (schedule_id, dump({"reasons": [r.model_dump() for r in body.reasons], "text": redact(body.text, user)}), store.now()))
     times = [m for x in s["sections"] for m in x["meetings"]]
     conditions, preferences = s["wishes"]["conditions"], s["wishes"]["preferences"]
 
@@ -171,7 +196,19 @@ def not_for_me(schedule_id: int, body: Feedback, user=only("student")):
             add(preferences, to_engine({"type": "day_off", "day": r.value}), ("type", "day"))
         elif r.type == "swap_course":
             add(conditions, to_engine({"type": "exclude", "course": r.value}), ("type", "course"))
-    return {"conditions": [to_site(w) for w in conditions], "preferences": [to_site(w) for w in preferences]}
+    unknown, used_ai = [], False
+    if body.text.strip():
+        got = understand(redact(body.text, user, store.data()["courses"]), to_engine, complaint=True,
+                         about=[x["course"] for x in s["sections"]])
+        unknown, used_ai = got["not_understood"], got["used_ai"]
+        for target, new in ((conditions, got["conditions"]), (preferences, got["preferences"])):
+            for w in new:
+                w.pop("words")
+                if w["type"] == "credits":  # one number of hours, wherever it was before
+                    conditions[:] = [x for x in conditions if x["type"] != "credits"]
+                add(target, w, tuple(w) if w["type"] in ("day_off", "include", "exclude") else ("type",))
+    return {"conditions": [to_site(w) for w in conditions], "preferences": [to_site(w) for w in preferences[:6]],
+            "not_understood": unknown, "used_ai": used_ai}
 
 
 @router.post("/schedule/{schedule_id}/review")

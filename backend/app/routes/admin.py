@@ -26,6 +26,14 @@ def upload(kind: Literal["catalog", "timetable", "guide"], file: UploadFile, use
     return {"ok": True, "warnings": warnings, "schedules_outdated": outdated, "status": status(user)}
 
 
+@router.get("/ai-log")
+def ai_log(user=only("admin")):
+    """Exactly what was sent to the AI, newest first."""
+    with connect() as con:
+        return {"requests": [dict(r) for r in con.execute(
+            "SELECT created, purpose, model, sent, received, ok FROM ai_log ORDER BY id DESC LIMIT 50")]}
+
+
 @router.get("/status")
 def status(user=only("admin")):
     d = store.data()

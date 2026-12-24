@@ -111,7 +111,8 @@ def _printed(lines):
                 for later in ordered[i + 1:]:
                     h = re.match(r":?(\d{1,3})(?!\d)", later["text"])
                     if h:
-                        return {"gpa": float(m[1]), "hours": int(h[1])}
+                        # A plan never has 300 hours: that is a misread sign, so do not compare it.
+                        return {"gpa": float(m[1]), "hours": int(h[1]) if int(h[1]) < 300 else None}
                 return {"gpa": float(m[1]), "hours": None}
     return {"gpa": None, "hours": None}
 
@@ -272,6 +273,48 @@ def review(raw, groups, printed, courses, settled=(), ignored=()):
                     printed=printed[what], computed=computed[what])
     return {"courses": result, "questions": questions, "printed": printed, "computed": computed,
             "groups": groups, "ignored": list(ignored), "raw": raw, "settled": sorted(settled)}
+
+
+def _doubt(plan):
+    """How unsure are we? Smaller is better; (False, 0, 0, ...) is perfect.
+    A total we could not read counts like a wrong one: it proves nothing."""
+    printed, computed = plan["printed"], plan["computed"]
+    unproven = sum(printed[k] is None or computed[k] != printed[k] for k in ("gpa", "hours"))
+    return (not plan["courses"], unproven, len(plan["questions"]), -len(plan["courses"]))
+
+
+def _fill_gaps(best, others, courses):
+    """A grade lost in one reading may be clear in another. It is used only when
+    both totals then match the printed plan; otherwise the student is asked."""
+    raw = [dict(r) for r in best["raw"]]
+    for r in raw:
+        if r["status"] != "unclear" and r["sure"] >= SURE_ENOUGH:
+            continue
+        for other in others:
+            same = [x for x in other["raw"] if (x["code"], x["term"]) == (r["code"], r["term"])
+                    and x["grade"] and x["sure"] >= SURE_ENOUGH]
+            if len(same) == 1:
+                r.update({k: same[0][k] for k in ("grade", "status", "raw_grade", "sure")})
+                break
+    filled = review(raw, best["groups"], best["printed"], courses, ignored=best["ignored"])
+    return filled if _doubt(filled)[:3] == (False, 0, 0) else best
+
+
+def best_plan(ways, courses):
+    """Tries each way of reading until one has no open question and its totals
+    match the printed ones. Otherwise keeps the least doubtful one, and the
+    student gets the questions."""
+    best, all_plans = None, []
+    for pages in ways:
+        plan = parse_plan(pages, courses)
+        all_plans.append(plan)
+        if best is None or _doubt(plan) < _doubt(best):
+            best = plan
+        if len(all_plans) > 1 and _doubt(best)[:3] != (False, 0, 0):
+            best = _fill_gaps(best, all_plans, courses)
+        if _doubt(best)[:3] == (False, 0, 0):
+            break
+    return best
 
 
 class BadAnswer(Exception):

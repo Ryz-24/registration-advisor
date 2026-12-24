@@ -227,12 +227,13 @@ Login is a cookie the browser sends by itself. JavaScript cannot read it: use `G
 | GET | `/api/schedule` | student | | `{schedules: [Schedule]}` |
 | GET | `/api/schedule/{id}` | owner | | Schedule |
 | POST | `/api/schedule/{id}/confirm` | owner | | Schedule |
-| POST | `/api/schedule/{id}/feedback` | owner | `{reasons: [{type, value}]}` | `{conditions, preferences}` for the next build |
+| POST | `/api/schedule/{id}/feedback` | owner | `{reasons: [{type, value}], text: "why, in their words"}` | `{conditions, preferences, not_understood, used_ai}`; send the first two to build |
 | POST | `/api/schedule/{id}/review` | owner | `{message, share_plan}` | Schedule |
 | GET | `/api/reviews` | advisor | | `{reviews: [Review]}` |
 | POST | `/api/reviews/{id}/decision` | advisor | `{decision: "approved"/"rejected", note}` | Review |
-| POST | `/api/schedule/understand` | student | `{text}` | **not built yet**: `{conditions, preferences, refused, not_understood}` |
-| POST | `/api/ask` | student | `{text}` | **not built yet**: `{found, answer, source}` |
+| POST | `/api/schedule/understand` | student | `{text}` | Understood |
+| POST | `/api/ask` | any student | `{text}` | Answer |
+| GET | `/api/admin/ai-log` | admin | | `{requests: [{created, purpose, model, sent, received, ok}]}` |
 
 ```jsonc
 // Every error. "rows" is filled when an uploaded file has bad rows.
@@ -251,6 +252,16 @@ Login is a cookie the browser sends by itself. JavaScript cannot read it: use `G
 { "type": "day_off", "day": "THU" }         // SUN MON TUE WED THU FRI SAT
 { "type": "include", "course": "151002240" }   { "type": "exclude", "course": "151002240" }
 { "type": "few_gaps" }
+
+// Understood. Show as chips. Each wish also has "words": what the student wrote. Send the wishes to /schedule/build after the student agrees.
+{ "conditions": [ /* Wish */ ], "preferences": [ /* Wish */ ], "not_understood": ["دكتور منيح"], "used_ai": true,
+  "refused": [ /* Reason: e.g. ABOVE_21 with article 4, or RULES_CANNOT_CHANGE. If it is not empty, show it and do not build */ ] }
+
+// Answer. "answer" can be null: then show only the quotes. sources: up to 3.
+{ "found": true, "answer": "...", "sources": [{ "type": "guide", "article": 12, "page": 5, "title": "...", "quote": "..." }],
+  "see": null, "used_ai": true, "certain": true }
+// certain = false: Gemini was not reachable. Say "This is the closest text we found" (or "We could not search well now").
+// found = false: see = "admission_office" (the guide has no answer; "refer" holds article 19), "courses" or "schedule" (link to that page)
 
 // Plan. Confirm works only when "questions" is empty.
 { "confirmed": false, "printed": { "gpa": 2.87, "hours": 50 }, "computed": { "gpa": 2.87, "hours": 50 },
@@ -307,12 +318,12 @@ Login is a cookie the browser sends by itself. JavaScript cannot read it: use `G
 **"Not for me" reasons:** `too_early` `too_late` `long_gaps` `day_off` (value: day) `swap_course` (value: course code)
 
 **Codes React needs a sentence for**
-- Reasons: `PREREQ_PASSED` `PREREQ_IN_PROGRESS` `PREREQ_NOT_PASSED` `PREREQ_NOT_TAKEN` `NO_PREREQUISITE` `HOURS_REACHED` `HOURS_AFTER_THIS_TERM` `NEEDS_HOURS` `TAKE_WITH` `COREQ_MISSING` `COREQ_NOT_AVAILABLE` `MAY_REPEAT` `ALREADY_PASSED` `NOT_OFFERED` `OFFERED_UNDER_OTHER_CODE` `SAME_NAME_OTHER_DEPARTMENT` `ALL_SECTIONS_FULL` `SECTION_FULL` `STUDYING_NOW` `REQUIREMENT_COMPLETE` `COURSE_NOT_AVAILABLE` `TIME_CLASH` `TWO_SECTIONS` `TOO_FEW_HOURS` `ABOVE_21` `ABOVE_PROBATION_LIMIT` `GPA_TOO_LOW_FOR_OVERLOAD` `NEEDS_APPROVAL` `TOO_MANY_HARD`
+- Reasons: `PREREQ_PASSED` `PREREQ_IN_PROGRESS` `PREREQ_NOT_PASSED` `PREREQ_NOT_TAKEN` `NO_PREREQUISITE` `HOURS_REACHED` `HOURS_AFTER_THIS_TERM` `NEEDS_HOURS` `TAKE_WITH` `COREQ_MISSING` `COREQ_NOT_AVAILABLE` `MAY_REPEAT` `ALREADY_PASSED` `NOT_OFFERED` `OFFERED_UNDER_OTHER_CODE` `SAME_NAME_OTHER_DEPARTMENT` `ALL_SECTIONS_FULL` `SECTION_FULL` `STUDYING_NOW` `REQUIREMENT_COMPLETE` `COURSE_NOT_AVAILABLE` `TIME_CLASH` `TWO_SECTIONS` `TOO_FEW_HOURS` `ABOVE_21` `ABOVE_PROBATION_LIMIT` `GPA_TOO_LOW_FOR_OVERLOAD` `NEEDS_APPROVAL` `TOO_MANY_HARD` `RULES_CANNOT_CHANGE`
 - Errors: `LOGIN_NEEDED` `WRONG_LOGIN` `TOO_MANY_TRIES` `USERNAME_TAKEN` `BAD_USERNAME` `NAME_NEEDED` `PASSWORD_TOO_SHORT` `NOT_YOUR_PAGE` `NOT_FOUND` `BAD_REQUEST` `NO_PLAN` `PLAN_NOT_CONFIRMED` `PLAN_NEEDS_UPLOAD` `QUESTIONS_OPEN` `QUESTION_NOT_OPEN` `ANSWER_NOT_ALLOWED` `ROW_NOT_FOUND` `NOT_PDF_OR_IMAGE` `DAMAGED_FILE` `TOO_MANY_PAGES` `EMPTY_FILE` `FILE_TOO_BIG` `BAD_WISH` `BREAKS_RULES` `SCHEDULE_OUTDATED` `ALREADY_SENT`
 - Admin file errors: `NOT_A_CSV` `WRONG_FILE_TYPE` `MISSING_COLUMNS` `BAD_ROWS` `MORE_THAN_ONE_TERM` `NOT_A_GUIDE`; rows: `BAD_CODE` `DUPLICATE_COURSE` `MISSING_NAME` `BAD_CREDITS` `BAD_DIFFICULTY` `MISSING_SECTION` `BAD_SEATS` `BAD_DAY` `BAD_TIME` `END_BEFORE_START`
 - Admin warnings: `UNKNOWN_REQUISITE` `SECTION_REPEATED` `CREDITS_DIFFER_FROM_CATALOG` `NO_COURSE_MATCHES_CATALOG` `RULE_WITHOUT_QUOTE`
 
-**Database** (SQLite file `ra-data/advisor.db` in the user's home folder, outside the project): users, sessions, datasets, plans, schedules, reviews, feedback
+**Database** (SQLite file `ra-data/advisor.db` in the user's home folder, outside the project): users, sessions, datasets, plans, schedules, reviews, feedback, ai_log (what was sent to Gemini), ai_cache (saved answers)
 
 ## 7. The six conditions: where each one is enforced
 

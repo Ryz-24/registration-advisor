@@ -23,6 +23,8 @@ class FileRejected(Exception):
 
 def _read(raw: bytes):
     """Bytes -> (column names, list of rows). Excel in Arabic often saves cp1256."""
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):  # "Unicode text" from Excel
+        raw = raw.decode("utf-16", errors="replace").encode()
     if raw[:4] in (b"PK\x03\x04", b"%PDF") or b"\x00" in raw[:1000]:
         raise FileRejected("NOT_A_CSV")
     for encoding in ("utf-8-sig", "cp1256"):
@@ -60,7 +62,8 @@ def _check_columns(columns, needed, expected):
 
 def _whole(text, low, high):
     """'3' -> 3, or None when it is not a whole number between low and high."""
-    return int(text) if re.fullmatch(r"\d{1,3}", text) and low <= int(text) <= high else None
+    m = re.fullmatch(r"(\d{1,3})(?:\.0+)?", text)  # Excel sometimes writes 3 as 3.0
+    return int(m[1]) if m and low <= int(m[1]) <= high else None
 
 
 def _minutes(text):
