@@ -26,7 +26,9 @@ function Ask({ t }) {
   function replyText(reply) {
     if (!reply) return t.loading;
     if (reply.error) return errorText(reply.error, t);
-    return reply.found ? reply.answer : text.notInGuide;
+    if (reply.found) return reply.answer ?? (reply.certain ? "" : text.closest);
+    if (reply.see === "courses" || reply.see === "schedule") return text.see[reply.see];
+    return reply.certain ? text.notInGuide : text.searchWeak;
   }
 
   return (
@@ -40,7 +42,8 @@ function Ask({ t }) {
             <p className="mine" dir="auto">{m.question}</p>
             <div className="reply">
               {replyText(m.reply) && <p dir="auto">{replyText(m.reply)}</p>}
-              {m.reply?.found && <Source source={m.reply.source} t={t} />}
+              {m.reply?.sources?.map((source) => <Source key={source.quote} source={source} t={t} />)}
+              {m.reply?.refer && <Source source={m.reply.refer} t={t} />}
             </div>
           </article>
         ))}

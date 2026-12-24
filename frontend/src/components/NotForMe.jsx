@@ -9,6 +9,7 @@ function NotForMe({ schedule, onSend, t, language }) {
   const [picked, setPicked] = useState([]);
   const [day, setDay] = useState("");
   const [course, setCourse] = useState("");
+  const [why, setWhy] = useState("");
 
   function toggle(type) {
     setPicked(picked.includes(type) ? picked.filter((x) => x !== type) : [...picked, type]);
@@ -33,7 +34,8 @@ function NotForMe({ schedule, onSend, t, language }) {
           <option value="">{text.feedback.swap_course}</option>
           {schedule.sections.map((s) => <option key={s.course} value={s.course}>{courseName(s, language)}</option>)}
         </select>
-        <button type="button" className="btn" disabled={reasons.length === 0} onClick={() => onSend(reasons)}>{text.tryAgain}</button>
+        <textarea dir="auto" rows={2} maxLength={1000} placeholder={text.feedback.why} aria-label={text.feedback.why} value={why} onChange={(e) => setWhy(e.target.value)} />
+        <button type="button" className="btn" disabled={reasons.length === 0 && !why.trim()} onClick={() => onSend(reasons, why.trim())}>{text.tryAgain}</button>
       </div>
     </details>
   );

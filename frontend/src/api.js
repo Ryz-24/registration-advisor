@@ -60,7 +60,7 @@ export const buildSchedules = (conditions, preferences, page) => call("POST", "/
 export const getSchedules = () => call("GET", "/schedule");
 export const getSchedule = (id) => call("GET", `/schedule/${id}`);
 export const confirmSchedule = (id) => call("POST", `/schedule/${id}/confirm`);
-export const sendFeedback = (id, reasons) => call("POST", `/schedule/${id}/feedback`, { reasons });
+export const sendFeedback = (id, reasons, text) => call("POST", `/schedule/${id}/feedback`, { reasons, text });
 export const askAdvisor = (id, message, share_plan) => call("POST", `/schedule/${id}/review`, { message, share_plan });
 
 // Ask the guide

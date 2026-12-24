@@ -57,6 +57,12 @@ const en = {
     placeholder: "Write in Arabic or English",
     send: "Ask",
     notInGuide: "The guide does not answer this. Please ask the Admission and Registration Department.",
+    closest: "This is the closest text we found in the guide. It may not be the full answer.",
+    searchWeak: "We could not search the guide well right now. Please try again, or ask the Admission and Registration Department.",
+    see: {
+      courses: "To see what you can take, open Study Plan, then \"What can I take?\"",
+      schedule: "To build or change a schedule, open Current Table.",
+    },
     examples: ["I got a D in a course. Can I take it again?", "How many hours can I register?"],
   },
 
@@ -66,7 +72,7 @@ const en = {
     uploadTitle: "Upload your plan",
     uploadText: "PDF, PNG or JPG. We don't keep the file, your name or your number from it.",
     chooseFile: "Choose a file",
-    reading: "Working...",
+    reading: "Reading your plan...",
     title: "Check what we read from your plan",
     subtitle: "Nothing is used until you confirm it.",
     uploadAnother: "Upload another file",
@@ -203,6 +209,7 @@ const en = {
       long_gaps: "Long gaps",
       day_off: "I want a day off",
       swap_course: "Change a course",
+      why: "Or write why, in your own words",
     },
     wishTypes: {
       credits: "Number of hours",
@@ -305,6 +312,7 @@ const en = {
     GPA_TOO_LOW_FOR_OVERLOAD: "Your GPA is too low for more than 18 hours",
     NEEDS_APPROVAL: "The advisor must approve this before you confirm",
     TOO_MANY_HARD: "Too many hard courses in one term",
+    RULES_CANNOT_CHANGE: "The rules can't be changed or skipped",
   },
 
   errors: {

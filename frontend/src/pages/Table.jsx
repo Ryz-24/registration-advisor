@@ -57,6 +57,9 @@ function Table({ t, language }) {
     setConditions(data.conditions);
     setPreferences(data.preferences);
     setNotes(data);
+    setResult(null); // the old schedules answer an older request
+    setSchedules((old) => old.filter((s) => s.status !== "suggested" || s.review));
+    setSelected(0);
   });
 
   async function build(must, wanted, page) {
@@ -66,10 +69,15 @@ function Table({ t, language }) {
     if (page === 0) setSelected(0);
   }
 
-  const handleBuild = () => run(() => build(conditions, preferences, 0));
+  const handleBuild = () => run(async () => {
+    await build(conditions, preferences, 0);
+    // The server checked the wishes again, so its answer replaces the first one
+    setNotes((old) => old && { ...old, refused: [] });
+  });
   const handleMore = () => run(() => build(conditions, preferences, result.page + 1));
-  const handleFeedback = (reasons) => run(async () => {
-    const wishes = await sendFeedback(current.id, reasons);
+  const handleFeedback = (reasons, why) => run(async () => {
+    const wishes = await sendFeedback(current.id, reasons, why);
+    setNotes({ not_understood: wishes.not_understood });
     setConditions(wishes.conditions);
     setPreferences(wishes.preferences);
     await build(wishes.conditions, wishes.preferences, 0);
