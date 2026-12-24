@@ -9,8 +9,8 @@ from app.db import connect, dump
 from app.engine.eligibility import eligibility
 from app.engine.student import limits
 from app.errors import ApiError
-from app.ingest.plan_parser import BadAnswer, answer, edit, parse_plan
-from app.ingest.plan_reader import PlanUnreadable, read_plan
+from app.ingest.plan_parser import BadAnswer, answer, best_plan, edit
+from app.ingest.plan_reader import PlanUnreadable, read_plan_ways
 from app.routes.admin import read_upload
 
 router = APIRouter(prefix="/api")
@@ -56,7 +56,7 @@ def _save(user, plan, confirmed=0):
 def upload(file: UploadFile, user=only("student")):
     """The file is read here and then forgotten: only courses and grades are kept."""
     try:
-        plan = parse_plan(read_plan(read_upload(file)), store.data()["courses"])
+        plan = best_plan(read_plan_ways(read_upload(file)), store.data()["courses"])
     except PlanUnreadable as e:
         raise ApiError(400, str(e)) from e
     return _save(user, plan)

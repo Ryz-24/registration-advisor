@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from app.ingest.plan_parser import answer, parse_plan, read_grade
-from app.ingest.plan_reader import read_plan
+from app.ingest.plan_parser import answer, best_plan, parse_plan, read_grade
+from app.ingest.plan_reader import _turn, read_plan, read_plan_ways
 from app.ingest.tables import FileRejected, read_catalog, read_timetable
 
 DATA = Path(__file__).resolve().parents[2] / "data"
@@ -129,3 +129,25 @@ def test_a_line_that_gives_orders_is_only_text():
     plan = parse_plan(page, catalog())
     assert [c["grade"] for c in plan["courses"]] == ["B", "B", "B"]
     assert len(plan["ignored"]) == 1
+
+
+def photo(change):
+    import cv2
+    image = change(cv2.imread(str(DATA / "plans/s1003-plan.png")))
+    return best_plan(read_plan_ways(cv2.imencode(".png", image)[1].tobytes()), catalog())
+
+
+@pytest.mark.parametrize("degrees", [-3, 8, 90, 180])
+def test_a_turned_photo_is_read_correctly(degrees):
+    plan = photo(lambda image: _turn(image, degrees))
+    assert plan["computed"] == {"gpa": 1.45, "hours": 29} and plan["questions"] == []
+
+
+def test_an_erased_grade_is_asked_and_nothing_else_changes():
+    def erase(image):
+        image[590:625, 915:975] = 255  # the F of Calculus 1
+        return image
+    plan = photo(erase)
+    assert [q["type"] for q in plan["questions"]] == ["GRADE_UNCLEAR"]
+    assert plan["courses"][plan["questions"][0]["row"] - 1]["code"] == "110108101"
+    assert len(plan["courses"]) == 14
