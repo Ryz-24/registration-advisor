@@ -14,6 +14,17 @@ import Sidebar from "./components/Sidebar";
 import en from "./translations/en";
 import ar from "./translations/ar";
 
+// Asks the browser to save the username AND the password. A page that logs in
+// without reloading has to say so itself. Chrome and Edge only; others ignore it.
+function offerToSave(username, password) {
+  if (!window.PasswordCredential) return;
+  try {
+    navigator.credentials.store(new window.PasswordCredential({ id: username, password })).catch(() => {});
+  } catch {
+    // Saving is only a help: a problem here must never stop the login
+  }
+}
+
 function App() {
 
   const [user, setUser] = useState(undefined); // undefined = checking, null = not logged in
@@ -48,7 +59,8 @@ function App() {
   }, [isStudent]);
 
   function handleChange(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm((old) => ({ ...old, [name]: value }));
   }
 
   async function handleLogin(e) {
@@ -57,6 +69,7 @@ function App() {
     try {
       const username = form.username.trim();
       setUser(isNew ? await register(username, form.name.trim(), form.password) : await login(username, form.password));
+      offerToSave(username, form.password);
       setForm({ username: "", name: "", password: "" });
     } catch (loginError) {
       setError(loginError);
