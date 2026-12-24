@@ -17,6 +17,8 @@ def app(tmp_path, monkeypatch):
 
 def person(app, username, password=None):
     c = TestClient(app)
+    if not username[0].isdigit() and "@" not in username and username not in ("admin", "advisor"):
+        username += "@test.com"  # students log in with a number or an email only
     if password:
         r = c.post("/api/auth/login", json={"username": username, "password": password})
     else:
@@ -185,6 +187,9 @@ def test_adding_a_course_that_is_already_there(app):
 def test_login_with_an_email(app):
     person(app, "Sara@hu.edu.jo")
     person(app, "sara@HU.edu.jo", "long-enough")
-    for bad in ("sara@", "@x.com", "a b"):
+    for bad in ("sara@", "@x.com", "a b", "sara", "sara1", "admin"):
         r = TestClient(app).post("/api/auth/register", json={"username": bad, "name": "x", "password": "long-enough"})
         assert r.json()["error"] == "BAD_USERNAME"
+    assert TestClient(app).post("/api/auth/login", json={"username": "sara", "password": "x"}).json()["error"] == "BAD_USERNAME"
+    person(app, "٢٠٢٤-٠١١١")
+    person(app, "2024-0111", "long-enough")

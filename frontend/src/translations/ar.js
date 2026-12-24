@@ -44,6 +44,11 @@ const ar = {
   },
 
   homePage: {
+    openReview: "اعرض الجدول",
+    weekTitle: "أسبوعي",
+    weekEmpty: "يمتلئ هذا الجدول عندما تثبّت أحد الجداول المقترحة.",
+    term: "الفصل",
+    changeWeek: "غيّر جدولي",
     outOf: "من 4.00",
     noPlan: "ارفع خطتك الدراسية للبدء.",
     notConfirmed: "لم تؤكد خطتك بعد.",

@@ -36,7 +36,7 @@ function AddWish({ onAdd, courses, t, language }) {
         {TYPES.filter((x) => courses.length > 0 || (x !== "include" && x !== "exclude")).map((x) => <option key={x} value={x}>{text.wishTypes[x]}</option>)}
       </select>
 
-      {type === "credits" && <input className="field" type="number" min="1" max="40" required aria-label={text.wishTypes.credits} value={credits} onChange={(e) => setCredits(e.target.value)} />}
+      {type === "credits" && <input className="field" type="number" min="1" max="21" required aria-label={text.wishTypes.credits} value={credits} onChange={(e) => setCredits(e.target.value)} />}
       {(type === "not_before" || type === "not_after") && <input className="field" type="time" required aria-label={text.wishTypes[type]} value={time} onChange={(e) => setTime(e.target.value)} />}
       {type === "no_start_between" && (
         <div className="two">

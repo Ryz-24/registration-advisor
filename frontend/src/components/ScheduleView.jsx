@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { askAdvisor, confirmSchedule } from "../api";
-import { courseName, reasonText, reviewStatus, wishText } from "../helpers";
+import { courseName, reasonText, wishText } from "../helpers";
 import ErrorBox from "./ErrorBox";
 import NotForMe from "./NotForMe";
+import ReviewNote from "./ReviewNote";
 import Source from "./Source";
 import Week, { getTones } from "./Week";
 
@@ -53,10 +54,7 @@ function ScheduleView({ schedule, onChange, onFeedback, names, t, language }) {
 
       {/* Advisor */}
       {review ? (
-        <div className="rule">
-          <p><strong>{text.advisorReply}: {reviewStatus(review.status, schedule.needs_approval, t)}</strong></p>
-          {review.note && <p dir="auto">{review.note}</p>}
-        </div>
+        <ReviewNote schedule={schedule} t={t} />
       ) : (
         <details open={mustWait || undefined}>
           <summary>{text.askAdvisor}</summary>

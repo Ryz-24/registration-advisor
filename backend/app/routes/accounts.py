@@ -3,6 +3,7 @@ import re
 from fastapi import APIRouter, Cookie, Depends, Response
 from pydantic import BaseModel, Field
 
+from app.ai.redact import DIGITS
 from app.auth import COOKIE, WEEK, check_login, current_user, end_session, new_user, start_session
 from app.db import connect
 from app.errors import ApiError
@@ -21,10 +22,17 @@ class Login(BaseModel):
     password: str = Field(max_length=200)
 
 
+NUMBER_OR_EMAIL = re.compile(r"[0-9][0-9\-]{2,19}|[\w.+\-]+@[\w\-]+(\.[\w\-]+)+")
+STAFF = ("admin", "advisor")
+
+
 def _clean(username):
-    """A student number or an email. Emails ignore upper and lower case."""
-    username = username.strip()
-    return username.lower() if "@" in username else username
+    """A student number or an email, nothing else. Emails ignore upper and lower
+    case, and numbers may be typed with Arabic digits."""
+    username = username.strip().translate(DIGITS)
+    if not NUMBER_OR_EMAIL.fullmatch(username):
+        raise ApiError(400, "BAD_USERNAME")
+    return username.lower()
 
 
 def _public(user):
@@ -39,8 +47,6 @@ def _cookie(response, raw):
 @router.post("/register")
 def register(body: Register, response: Response):
     username = _clean(body.username)
-    if not re.fullmatch(r"[\w.\-]{3,40}|[\w.+\-]+@[\w\-]+(\.[\w\-]+)+", username):
-        raise ApiError(400, "BAD_USERNAME")
     if not body.name.strip():
         raise ApiError(400, "NAME_NEEDED")
     if len(body.password) < 8:
@@ -58,8 +64,10 @@ def register(body: Register, response: Response):
 @router.post("/login")
 def login(body: Login, response: Response):
     # Two steps on purpose: a wrong password must not undo anything saved.
+    typed = body.username.strip().lower()
+    username = typed if typed in STAFF else _clean(typed)
     with connect() as con:
-        user = check_login(con, _clean(body.username), body.password)
+        user = check_login(con, username, body.password)
         raw = start_session(con, user["id"])
     _cookie(response, raw)
     return _public(user)

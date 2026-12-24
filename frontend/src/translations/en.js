@@ -44,6 +44,11 @@ const en = {
   },
 
   homePage: {
+    openReview: "See the schedule",
+    weekTitle: "My week",
+    weekEmpty: "It fills up when you confirm a schedule.",
+    term: "Term",
+    changeWeek: "Change my schedule",
     outOf: "Out of 4.00",
     noPlan: "Upload your study plan to start.",
     notConfirmed: "Your plan is not confirmed yet.",

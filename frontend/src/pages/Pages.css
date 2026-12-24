@@ -112,6 +112,10 @@ change the login, header, sidebar or Home. Colours match App.css. */
   .why p { color: var(--text-2); }
   .swatch { display: block; height: 8px; border-radius: 2px; margin-bottom: 8px; }
 
+  /* Home: the confirmed week */
+  &.my-week { margin-top: 40px; }
+  &.home-review { margin-bottom: 28px; }
+
   /* Advisor inbox */
   .inbox { margin-top: 10px; border-radius: 7px; overflow: hidden; background: var(--panel); }
   .inbox li + li { border-top: 1px solid var(--line); }

@@ -254,7 +254,7 @@ function App() {
               {/* All student pages stay loaded and only one is visible, so chat and wishes are not lost when switching */}
               {isStudent && planReady && (
                 <>
-                  <div hidden={activePage !== "home"}><Home t={t} plan={plan} goToPlan={() => goTo("plan")} /></div>
+                  <div hidden={activePage !== "home"}><Home t={t} language={language} plan={plan} active={activePage === "home"} goToPlan={() => goTo("plan")} goToTable={() => goTo("table")} /></div>
                   <div hidden={activePage !== "ask"}><Ask t={t} /></div>
                   <div hidden={activePage !== "plan"}><Plan t={t} language={language} plan={plan} setPlan={setPlan} goToTable={() => goTo("table")} /></div>
                   <div hidden={activePage !== "table"}>
