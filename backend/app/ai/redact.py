@@ -12,7 +12,8 @@ def _loose(word):
     return out
 
 
-def redact(text, user):
+def redact(text, user, keep=()):
+    """keep: course codes, which look like long numbers but say nothing about who asks."""
     text = text.translate(DIGITS)
     text = re.sub(r"\S+@\S+", "[email]", text)
     if len(user["username"]) >= 3:
@@ -23,5 +24,5 @@ def redact(text, user):
         text = re.sub(r"\s+".join(_loose(w) for w in words), "[name]", text, flags=re.I)
         for w in words:
             text = re.sub(rf"(?<!\w)([وبل]?){_loose(w)}(?!\w)", r"\1[name]", text, flags=re.I)
-    # Any long number, with or without dashes, unless it looks like a course code we show anyway.
-    return re.sub(r"(?<!\d)\d{4}[- ]?\d{3,}(?!\d)", "[number]", text)
+    # Any long number, with or without dashes, unless it is a course code.
+    return re.sub(r"(?<!\d)\d{4}[- ]?\d{3,}(?!\d)", lambda m: m[0] if m[0] in keep else "[number]", text)
