@@ -363,6 +363,8 @@ def edit(draft, change, courses):
         grade = read_grade(str(new.get("grade", "")))
         if new.get("code") not in courses or not grade:
             raise BadAnswer("ANSWER_NOT_ALLOWED")
+        if any(r["code"] == new["code"] and r["status"] != "not_taken" for r in raw):
+            raise BadAnswer("COURSE_ALREADY_IN_PLAN")
         term = str(new.get("term", ""))
         raw.append({"code": new["code"], "credits": courses[new["code"]]["credits"], "grade": grade[0],
                     "status": grade[1], "term": term if re.fullmatch(r"20\d\d-[1-3S]", term) else "",

@@ -102,7 +102,7 @@ const ar = {
     printed: "في الملف",
     confirm: "أكّد خطتي",
     confirmed: "تم تأكيد الخطة",
-    grades: ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "W"],
+    grades: ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F"],
     status: {
       failed: "راسب",
       withdrawn: "منسحب",
@@ -335,6 +335,7 @@ const ar = {
     QUESTIONS_OPEN: "أجب عن جميع الأسئلة أولاً.",
     QUESTION_NOT_OPEN: "سبقت الإجابة عن هذا السؤال.",
     ANSWER_NOT_ALLOWED: "هذه الإجابة غير صالحة. تحقق من الرمز.",
+    COURSE_ALREADY_IN_PLAN: "هذه المادة موجودة في خطتك. غيّر علامتها من الجدول.",
     ROW_NOT_FOUND: "هذا السطر لم يعد في خطتك.",
     NOT_PDF_OR_IMAGE: "اختر ملف PDF أو PNG أو JPG.",
     DAMAGED_FILE: "الملف تالف ولا يمكن فتحه.",

@@ -102,7 +102,7 @@ const en = {
     printed: "on the file",
     confirm: "Confirm my plan",
     confirmed: "Plan confirmed",
-    grades: ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "W"],
+    grades: ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F"],
     status: {
       failed: "Failed",
       withdrawn: "Withdrawn",
@@ -335,6 +335,7 @@ const en = {
     QUESTIONS_OPEN: "Answer all the questions first.",
     QUESTION_NOT_OPEN: "This question was already answered.",
     ANSWER_NOT_ALLOWED: "This answer is not valid. Check the code.",
+    COURSE_ALREADY_IN_PLAN: "This course is already in your plan. Change its grade in the table instead.",
     ROW_NOT_FOUND: "This line is no longer in your plan.",
     NOT_PDF_OR_IMAGE: "Choose a PDF, PNG or JPG file.",
     DAMAGED_FILE: "This file is damaged and can't be opened.",

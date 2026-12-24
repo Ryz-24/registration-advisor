@@ -171,3 +171,12 @@ def test_not_a_plan(app):
     c = person(app, "junk1")
     assert c.post("/api/plan/upload", files={"file": ("a.txt", b"hello")}).json()["error"] == "NOT_PDF_OR_IMAGE"
     assert c.post("/api/plan/upload", files={"file": ("a.pdf", b"%PDF-1.4 broken")}).json()["error"] == "DAMAGED_FILE"
+
+
+def test_adding_a_course_that_is_already_there(app):
+    c = with_plan(app, "twice1")
+    r = c.post("/api/plan/edit", json={"add": {"code": "1910011100", "grade": "A", "term": "2026-1"}})
+    assert r.status_code == 400 and r.json()["error"] == "COURSE_ALREADY_IN_PLAN"
+    assert c.get("/api/plan").json()["confirmed"] and len(c.get("/api/plan").json()["courses"]) == 20
+    r = c.post("/api/plan/edit", json={"add": {"code": "110101241", "grade": "A", "term": "2026-1"}})
+    assert len(r.json()["courses"]) == 21

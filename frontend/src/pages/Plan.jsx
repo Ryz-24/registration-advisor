@@ -77,14 +77,26 @@ function Plan({ t, language, plan, setPlan, goToTable }) {
   return (
     <div className="sra stack">
 
-      {/* Tabs. The second one opens after the plan is confirmed. */}
+      {/* Tabs. The second one asks to confirm the plan first. */}
       <div className="tabs">
         <button type="button" aria-pressed={tab === "check"} onClick={() => setTab("check")}>{text.checkTab}</button>
-        <button type="button" aria-pressed={tab === "courses"} disabled={!plan.confirmed} onClick={() => setTab("courses")}>{text.coursesTab}</button>
+        <button type="button" aria-pressed={tab === "courses"} onClick={() => setTab("courses")}>{text.coursesTab}</button>
       </div>
 
-      {tab === "courses" && plan.confirmed ? (
-        <Courses t={t} language={language} goToTable={goToTable} />
+      {tab === "courses" ? (
+        plan.confirmed ? (
+          <Courses t={t} language={language} goToTable={goToTable} />
+        ) : (
+          <>
+            <ErrorBox error={error} t={t} />
+            <div className="notice row">
+              <strong className="grow">{questions.length > 0 ? t.errors.QUESTIONS_OPEN : t.errors.PLAN_NOT_CONFIRMED}</strong>
+              {questions.length > 0
+                ? <button type="button" className="btn primary" onClick={() => setTab("check")}>{text.checkTab}</button>
+                : <button type="button" className="btn primary" disabled={busy} onClick={handleConfirm}>{text.confirm}</button>}
+            </div>
+          </>
+        )
       ) : (
         <>
           <header className="head">
