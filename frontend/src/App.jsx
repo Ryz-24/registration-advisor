@@ -118,7 +118,7 @@ function App() {
               <div className="brand-icon">
                 <GraduationCap size={38} />
               </div>
-              <h1>RA.</h1>
+              <h1>RA</h1>
               <p>{t.title}</p>
             </div>
 
@@ -217,7 +217,7 @@ function App() {
 
               <div className="dashboard-brand">
                 <GraduationCap size={30} />
-                <h1>RA.</h1>
+                <h1>RA</h1>
               </div>
             </div>
 

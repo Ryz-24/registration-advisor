@@ -102,7 +102,7 @@ const en = {
     printed: "on the file",
     confirm: "Confirm my plan",
     confirmed: "Plan confirmed",
-    grades: ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F"],
+    grades: ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "W"],
     status: {
       failed: "Failed",
       withdrawn: "Withdrawn",

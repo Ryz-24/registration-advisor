@@ -102,7 +102,7 @@ const ar = {
     printed: "في الملف",
     confirm: "أكّد خطتي",
     confirmed: "تم تأكيد الخطة",
-    grades: ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F"],
+    grades: ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F", "W"],
     status: {
       failed: "راسب",
       withdrawn: "منسحب",
