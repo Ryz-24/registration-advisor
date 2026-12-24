@@ -1,53 +1,76 @@
-import { useState } from "react";
-import { getCourses } from "../api";
-import useLoad from "../useLoad";
+import { useEffect, useState } from "react";
+import { getEligibility } from "../api";
+import { courseName, makeNames, reasonText } from "../helpers";
+import ErrorBox from "../components/ErrorBox";
+import Source from "../components/Source";
+
+const STATUSES = ["allowed", "conditional", "blocked", "not_offered", "in_progress", "requirement_complete", "passed"];
 
 // Shown inside the Plan page, second tab
 function Courses({ t, language, goToTable }) {
   const text = t.coursesPage;
-  const groups = useLoad(getCourses);
-  const [selected, setSelected] = useState(0);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [status, setStatus] = useState("allowed");
 
-  if (!groups) return null;
-  const group = groups[selected];
+  useEffect(() => {
+    getEligibility().then(setData, setError);
+  }, []);
+
+  if (error) return <ErrorBox error={error} t={t} />;
+  if (!data) return <p>{t.loading}</p>;
+
+  const names = makeNames(data.courses);
+  const count = (s) => data.courses.filter((c) => c.status === s).length;
+  const shown = data.courses.filter((c) => c.status === status);
 
   return (
     <>
       <header className="head">
         <div>
-          <h2>{text.youCanTake} {groups[0].courses.length} {text.coursesThisTerm}</h2>
-          <p>{text.limits}</p>
+          <h2>{text.youCanTake} {count("allowed")} {text.coursesThisTerm}</h2>
+          <p>
+            {t.gpa} {data.gpa}{t.comma}{data.hours} {text.hours}
+            {data.limits?.max && <>. {text.limits.replace("{min}", data.limits.min).replace("{max}", data.limits.max)}</>}
+          </p>
         </div>
         <button type="button" className="btn primary" onClick={goToTable}>{text.build}</button>
       </header>
 
-      {/* Groups: can take, not yet, not offered, passed */}
+      {data.probation && <div className="notice"><strong>{text.probation}</strong></div>}
+
+      {/* One button for each status that has courses */}
       <div className="counts">
-        {groups.map((g, i) => (
-          <button type="button" key={g.id} aria-pressed={i === selected} onClick={() => setSelected(i)}>
-            <b>{g.courses.length}</b>
-            {g.label[language]}
+        {STATUSES.filter((s) => s === "allowed" || count(s) > 0).map((s) => (
+          <button type="button" key={s} aria-pressed={s === status} onClick={() => setStatus(s)}>
+            <b>{count(s)}</b>
+            {text.status[s]}
           </button>
         ))}
       </div>
 
-      <div className="rule">
-        <p lang="ar" dir="rtl">{group.quote}</p>
-        <span className="small">{group.source[language]}</span>
-      </div>
-
       <ul className="cards">
-        {group.courses.map((course) => (
-          <li key={course.code}>
-            <h3>{course.name[language]}</h3>
-            <p>{course.why[language]}</p>
-            <div className="small meta">
-              <bdi>{course.code}</bdi>
-              <span>{course.hours} {course.hours === 1 ? text.hour : text.hours}</span>
-              <span>{text.difficulty} {course.level}/5</span>
-            </div>
-          </li>
-        ))}
+        {shown.map((c) => {
+          const quoted = c.reasons.find((r) => r.source?.type === "guide") ?? c.reasons.find((r) => r.source);
+          return (
+            <li key={c.code}>
+              <h3>{courseName(c, language)}</h3>
+              {c.reasons.map((r, i) => <p key={i}>{reasonText(r, names, t, language)}</p>)}
+              {c.repeat && <p>{t.reasons.MAY_REPEAT}</p>}
+              <div className="small meta">
+                <bdi>{c.code}</bdi>
+                <span>{c.credits} {c.credits === 1 ? text.hour : text.hours}</span>
+                {c.difficulty && <span>{text.difficulty} {c.difficulty}/5</span>}
+              </div>
+              {quoted && (
+                <details>
+                  <summary>{text.showSource}</summary>
+                  <Source source={quoted.source} t={t} />
+                </details>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

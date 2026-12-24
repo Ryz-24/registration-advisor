@@ -1,79 +1,89 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Upload } from "lucide-react";
-import { confirmPlan, deletePlan, getPlan, uploadPlan } from "../api";
+import { answerQuestion, confirmPlan, deletePlan, editPlan, uploadPlan } from "../api";
+import { courseName } from "../helpers";
+import ErrorBox from "../components/ErrorBox";
+import PlanQuestion from "../components/PlanQuestion";
 import Courses from "./Courses";
 
-function Plan({ t, language, goToTable }) {
+function Plan({ t, language, plan, setPlan, goToTable }) {
   const text = t.planPage;
-  const [tab, setTab] = useState("check"); // "check" or "courses"
-  const [plan, setPlan] = useState(undefined); // undefined = loading, null = no plan
-  const [answers, setAnswers] = useState({}); // { q1: "1910011250", q2: "B-" }
-  const [typing, setTyping] = useState(null); // id of the question where the student types a code
+  const [tab, setTab] = useState(plan?.confirmed ? "courses" : "check");
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [added, setAdded] = useState({ code: "", grade: "A", term: "" });
 
-  useEffect(() => {
-    getPlan().then(setPlan);
-  }, []);
-
-  function setAnswer(id, value) {
-    setAnswers((old) => ({ ...old, [id]: value }));
-  }
-
-  function resetAnswers() {
-    setAnswers({});
-    setTyping(null);
+  // Runs one server call, then saves the plan it returns
+  async function run(action) {
+    setBusy(true);
+    setError(null);
+    try {
+      const newPlan = await action();
+      setPlan(newPlan);
+      return newPlan;
+    } catch (e) {
+      setError(e);
+      return null;
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleUpload(e) {
     const file = e.target.files[0];
     e.target.value = "";
-    if (!file) return;
-    setPlan(await uploadPlan(file));
-    resetAnswers();
+    if (file && await run(() => uploadPlan(file))) setTab("check");
   }
 
   async function handleDelete() {
-    await deletePlan();
-    setPlan(null);
-    resetAnswers();
+    await run(async () => { await deletePlan(); return null; });
+    setTab("check");
   }
 
   async function handleConfirm() {
-    await confirmPlan(answers);
-    setTab("courses");
-    window.scrollTo(0, 0);
+    if (await run(confirmPlan)) {
+      setTab("courses");
+      window.scrollTo(0, 0);
+    }
   }
 
-  if (plan === undefined) return null;
+  async function handleAdd(e) {
+    e.preventDefault();
+    if (await run(() => editPlan({ add: added }))) setAdded({ code: "", grade: "A", term: "" });
+  }
+
+  const uploadButton = (
+    <label className="btn file">
+      <Upload size={18} />
+      {busy ? text.reading : plan ? text.uploadAnother : text.chooseFile}
+      <input type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={busy} onChange={handleUpload} />
+    </label>
+  );
 
   /* No plan yet */
-  if (plan === null) {
+  if (!plan) {
     return (
       <div className="sra stack">
         <h2>{text.uploadTitle}</h2>
         <p>{text.uploadText}</p>
-        <div>
-          <label className="btn file">
-            <Upload size={18} />
-            {text.chooseFile}
-            <input type="file" accept=".pdf,image/*" onChange={handleUpload} />
-          </label>
-        </div>
+        <ErrorBox error={error} t={t} />
+        <div>{uploadButton}</div>
       </div>
     );
   }
 
-  const questionsLeft = plan.lines.filter((line) => line.ask && !answers[line.ask.id]).length;
+  const questions = plan.questions ?? [];
 
   return (
     <div className="sra stack">
 
-      {/* Tabs */}
+      {/* Tabs. The second one opens after the plan is confirmed. */}
       <div className="tabs">
         <button type="button" aria-pressed={tab === "check"} onClick={() => setTab("check")}>{text.checkTab}</button>
-        <button type="button" aria-pressed={tab === "courses"} onClick={() => setTab("courses")}>{text.coursesTab}</button>
+        <button type="button" aria-pressed={tab === "courses"} disabled={!plan.confirmed} onClick={() => setTab("courses")}>{text.coursesTab}</button>
       </div>
 
-      {tab === "courses" ? (
+      {tab === "courses" && plan.confirmed ? (
         <Courses t={t} language={language} goToTable={goToTable} />
       ) : (
         <>
@@ -83,16 +93,24 @@ function Plan({ t, language, goToTable }) {
               <p>{text.subtitle}</p>
             </div>
             <div className="row">
-              <label className="btn file">
-                <Upload size={18} />
-                {text.uploadAnother}
-                <input type="file" accept=".pdf,image/*" onChange={handleUpload} />
-              </label>
-              <button type="button" className="link" onClick={handleDelete}>{text.deletePlan}</button>
+              {uploadButton}
+              <button type="button" className="link" disabled={busy} onClick={handleDelete}>{text.deletePlan}</button>
             </div>
           </header>
 
-          {/* Courses read from the plan. A line with "ask" has a question under it. */}
+          <ErrorBox error={error} t={t} />
+
+          {/* Questions */}
+          {questions.length > 0 && (
+            <section className="questions">
+              <h3>{text.questionsTitle}: {questions.length}</h3>
+              {questions.map((q, i) => (
+                <PlanQuestion key={q.id ?? q.question_id ?? i} question={q} t={t} language={language} onAnswer={(id, value) => run(() => answerQuestion(id, value))} />
+              ))}
+            </section>
+          )}
+
+          {/* Courses we read */}
           <div className="tablebox">
             <table>
               <thead>
@@ -102,79 +120,62 @@ function Plan({ t, language, goToTable }) {
                   <th>{text.hours}</th>
                   <th>{text.grade}</th>
                   <th>{text.term}</th>
+                  <th><span className="hide">{text.remove}</span></th>
                 </tr>
               </thead>
-              {plan.lines.map((line, i) => {
-                const ask = line.ask;
-                const answer = ask && answers[ask.id];
-                const code = ask?.field === "code" && answer ? answer : line.code;
-                const grade = ask?.field === "grade" && answer ? answer : line.grade;
-
-                return (
-                  <tbody key={i} className={!ask ? "" : answer ? "asked done" : "asked"}>
-                    <tr className={line.dropped ? "dropped" : ""}>
-                      <td className={ask?.field === "code" && !answer ? "bad" : ""}><bdi>{code}</bdi></td>
+              <tbody>
+                {plan.courses.map((c) => {
+                  const asked = questions.some((q) => q.row === c.row || q.items?.some((item) => item.row === c.row));
+                  const grades = !c.grade || text.grades.includes(c.grade) ? text.grades : [c.grade, ...text.grades];
+                  return (
+                    <tr key={c.row} className={asked ? "asked" : ""}>
+                      <td><bdi>{c.code}</bdi></td>
                       <th scope="row">
-                        {line.name[language]}
-                        {line.note && <small>{line.note[language]}</small>}
+                        {courseName(c, language)}
+                        {c.status !== "passed" && <small>{text.status[c.status] ?? c.status}</small>}
                       </th>
-                      <td>{line.hours}</td>
-                      <td className={ask?.field === "grade" && !answer ? "bad" : ""}><bdi>{grade}</bdi></td>
-                      <td><bdi>{line.term}</bdi></td>
+                      <td>{c.credits}</td>
+                      <td>
+                        <select className="field grade" dir="ltr" aria-label={`${text.grade}: ${courseName(c, language)}`} value={c.grade ?? ""} disabled={busy} onChange={(e) => run(() => editPlan({ row: c.row, grade: e.target.value }))}>
+                          {!c.grade && <option value="">-</option>}
+                          {grades.map((g) => <option key={g} value={g}>{g}</option>)}
+                        </select>
+                      </td>
+                      <td><bdi>{c.term}</bdi></td>
+                      <td><button type="button" className="link" disabled={busy} aria-label={`${text.remove}: ${courseName(c, language)}`} onClick={() => run(() => editPlan({ row: c.row, remove: true }))}>×</button></td>
                     </tr>
-
-                    {ask && (
-                      <tr className="question">
-                        <td colSpan={5}>
-                          <div className="row">
-                            <strong>{ask.text[language]}</strong>
-                            {ask.choices.map((choice) => (
-                              <button
-                                type="button"
-                                key={choice.value}
-                                className="pick"
-                                aria-pressed={answer === choice.value}
-                                onClick={() => {
-                                  setTyping(null);
-                                  setAnswer(ask.id, answer === choice.value ? null : choice.value);
-                                }}
-                              >
-                                <bdi>{choice.label[language]}</bdi>
-                              </button>
-                            ))}
-
-                            {ask.field === "code" && typing !== ask.id && (
-                              <button type="button" className="pick" onClick={() => { setTyping(ask.id); setAnswer(ask.id, null); }}>
-                                {text.anotherCourse}
-                              </button>
-                            )}
-                            {typing === ask.id && (
-                              <input
-                                className="code"
-                                dir="ltr"
-                                autoFocus
-                                inputMode="numeric"
-                                placeholder={text.courseCode}
-                                aria-label={text.courseCode}
-                                onChange={(e) => setAnswer(ask.id, e.target.value.trim())}
-                              />
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                );
-              })}
+                  );
+                })}
+              </tbody>
             </table>
           </div>
 
+          {/* Add a course we missed */}
+          <details>
+            <summary>{text.addTitle}</summary>
+            <form className="row" onSubmit={handleAdd}>
+              <input className="field short" dir="ltr" required placeholder={text.courseCode} aria-label={text.courseCode} value={added.code} onChange={(e) => setAdded({ ...added, code: e.target.value.trim() })} />
+              <select className="field grade" dir="ltr" aria-label={text.grade} value={added.grade} onChange={(e) => setAdded({ ...added, grade: e.target.value })}>
+                {text.grades.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+              <input className="field short" dir="ltr" required placeholder="2025-1" aria-label={text.term} value={added.term} onChange={(e) => setAdded({ ...added, term: e.target.value.trim() })} />
+              <button type="submit" className="btn" disabled={busy}>{text.add}</button>
+            </form>
+          </details>
+
+          {plan.ignored?.length > 0 && (
+            <details>
+              <summary>{text.ignored} ({plan.ignored.length})</summary>
+              <ul>{plan.ignored.map((line, i) => <li key={i} dir="auto" className="small">{line}</li>)}</ul>
+            </details>
+          )}
+
           {/* Totals and confirm */}
           <div className="dock">
-            <div><span>{text.gpa}</span><b>{plan.officialGpa}</b></div>
-            <div><span>{text.hours}</span><b>{plan.officialHours}</b></div>
-            <button type="button" className="btn primary" disabled={questionsLeft > 0} onClick={handleConfirm}>
-              {questionsLeft === 0 ? text.confirm : `${text.questionsLeft}: ${questionsLeft}`}
+            <div><span>{t.gpa}</span><b>{plan.computed?.gpa ?? "-"}</b><span>{text.printed}: {plan.printed?.gpa ?? "-"}</span></div>
+            <div><span>{text.hours}</span><b>{plan.computed?.hours ?? "-"}</b><span>{text.printed}: {plan.printed?.hours ?? "-"}</span></div>
+            <button type="button" className="btn primary" disabled={busy || questions.length > 0 || plan.confirmed} onClick={handleConfirm}>
+              {plan.confirmed ? text.confirmed : questions.length > 0 ? `${text.questionsLeft}: ${questions.length}` : text.confirm}
             </button>
           </div>
         </>

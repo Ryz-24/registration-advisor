@@ -1,21 +1,33 @@
 import { useState } from "react";
 import { askGuide } from "../api";
-import { answers as examples } from "../sampleData";
+import { errorText } from "../helpers";
+import Source from "../components/Source";
 
-function Ask({ t, language }) {
+function Ask({ t }) {
   const text = t.askPage;
   const [question, setQuestion] = useState("");
-  const [chat, setChat] = useState(examples.slice(0, 1));
+  const [chat, setChat] = useState([]); // [{ question, reply }] and reply is null while waiting
 
   async function send(value) {
-    if (!value.trim()) return;
+    const asked = value.trim();
+    if (!asked) return;
     setQuestion("");
-    const reply = await askGuide(value.trim());
-    setChat((old) => [...old, reply]);
+    const id = Date.now();
+    setChat((old) => [...old, { id, question: asked, reply: null }]);
+    let reply;
+    try {
+      reply = await askGuide(asked);
+    } catch (error) {
+      reply = { error };
+    }
+    setChat((old) => old.map((m) => (m.id === id ? { ...m, reply } : m)));
   }
 
-  // Example questions that were not asked yet
-  const suggestions = examples.filter((e) => !chat.some((c) => c.question === e.question));
+  function replyText(reply) {
+    if (!reply) return t.loading;
+    if (reply.error) return errorText(reply.error, t);
+    return reply.found ? reply.answer : text.notInGuide;
+  }
 
   return (
     <div className="sra chat">
@@ -23,17 +35,12 @@ function Ask({ t, language }) {
 
       {/* Messages */}
       <div className="messages" aria-live="polite">
-        {chat.map((message, i) => (
-          <article key={i}>
-            <p className="mine" dir="auto">{message.question}</p>
+        {chat.map((m) => (
+          <article key={m.id}>
+            <p className="mine" dir="auto">{m.question}</p>
             <div className="reply">
-              <p>{message.answer[language]}</p>
-              {message.quote && (
-                <div className="rule">
-                  <p lang="ar" dir="rtl">{message.quote}</p>
-                  <span className="small">{message.source[language]}</span>
-                </div>
-              )}
+              {replyText(m.reply) && <p dir="auto">{replyText(m.reply)}</p>}
+              {m.reply?.found && <Source source={m.reply.source} t={t} />}
             </div>
           </article>
         ))}
@@ -41,21 +48,13 @@ function Ask({ t, language }) {
 
       {/* Question box */}
       <div className="composer">
-        <div className="chips">
-          {suggestions.map((e) => (
-            <button type="button" className="chip" key={e.question} dir="auto" onClick={() => send(e.question)}>
-              {e.question}
-            </button>
-          ))}
-        </div>
+        {chat.length === 0 && (
+          <div className="chips">
+            {text.examples.map((example) => <button type="button" className="chip" key={example} onClick={() => send(example)}>{example}</button>)}
+          </div>
+        )}
         <form onSubmit={(e) => { e.preventDefault(); send(question); }}>
-          <input
-            dir="auto"
-            aria-label={text.label}
-            placeholder={text.placeholder}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-          />
+          <input dir="auto" aria-label={text.label} placeholder={text.placeholder} value={question} onChange={(e) => setQuestion(e.target.value)} />
           <button type="submit" className="btn primary">{text.send}</button>
         </form>
       </div>

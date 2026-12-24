@@ -1,49 +1,76 @@
-// The grid shows 9:00 to 16:00. All times are minutes after midnight (9:30 = 570).
-const FIRST = 9 * 60;
-const LAST = 16 * 60;
-const HOURS = [9, 10, 11, 12, 13, 14, 15, 16];
+import { courseName } from "../helpers";
 
-function clock(minutes) {
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+const TONES = ["red", "black", "grey", "pink", "wine", "silver"];
+
+// "11:30" -> 690 minutes
+function minutes(time) {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
 }
 
-function percent(minutes) {
-  return (minutes / (LAST - FIRST)) * 100;
+function isLab(section) {
+  return /^lab\b/i.test(section.name_en ?? "") || (section.name ?? "").startsWith("مختبر");
 }
 
-function Week({ t, language, sections }) {
-  const text = t.tablePage;
+// Each course gets a colour. A lab gets the colour of its course, as an outline.
+export function getTones(sections) {
+  const tones = {};
+  const main = sections.filter((s) => !isLab(s));
+  main.forEach((s, i) => { tones[s.course] = TONES[i % TONES.length]; });
+  sections.filter(isLab).forEach((lab, i) => {
+    const partner = main.find((s) => s.name_en && lab.name_en === `Lab ${s.name_en}`);
+    tones[lab.course] = `${partner ? tones[partner.course] : TONES[(main.length + i) % TONES.length]} lab`;
+  });
+  return tones;
+}
+
+function Week({ sections, t, language }) {
+  const tones = getTones(sections);
+  const all = sections.flatMap((s) => s.meetings);
+  const first = Math.min(9, ...all.map((m) => Math.floor(minutes(m.start) / 60)));
+  const last = Math.max(16, ...all.map((m) => Math.ceil(minutes(m.end) / 60)));
+  const hours = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  const total = (last - first) * 60;
+  const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].filter((d, i) => i < 5 || all.some((m) => m.day === d));
+  const height = (last - first) * 77;
+  const noTime = sections.filter((s) => s.meetings.length === 0);
 
   return (
-    <div className="week-scroll" tabIndex={0} role="region" aria-label={text.week}>
-      <div className="week">
+    <div className="week-scroll" tabIndex={0} role="region" aria-label={t.tablePage.week}>
+      <div className="week" style={{ gridTemplateColumns: `44px repeat(${days.length}, minmax(0, 1fr))` }}>
 
-        <div className="hours">
-          {HOURS.map((h) => <span key={h} style={{ top: `${percent(h * 60 - FIRST)}%` }}>{h}:00</span>)}
+        <div className="hours" style={{ height }}>
+          {hours.map((h) => <span key={h} style={{ top: (h - first) * 77 }}>{h}:00</span>)}
         </div>
 
-        {text.days.map((dayName, day) => (
+        {days.map((day) => (
           <div className="day" key={day}>
-            <h3>{dayName}</h3>
-            <div className="slots">
-              {HOURS.slice(1, -1).map((h) => <i key={h} style={{ top: `${percent(h * 60 - FIRST)}%` }} />)}
+            <h3>{t.days[day]}</h3>
+            <div className="slots" style={{ height }}>
+              {hours.slice(1, -1).map((h) => <i key={h} style={{ top: (h - first) * 77 }} />)}
 
-              {sections.filter((s) => s.days.includes(day)).map((s) => (
+              {sections.flatMap((s) => s.meetings.filter((m) => m.day === day).map((m) => (
                 <div
-                  key={s.name.en}
-                  className={`block ${s.tone} ${s.lab ? "lab" : ""}`}
-                  style={{ top: `${percent(s.start - FIRST)}%`, height: `calc(${percent(s.end - s.start)}% - 3px)` }}
+                  key={s.course + m.start}
+                  className={`block ${tones[s.course]}`}
+                  style={{
+                    top: `${((minutes(m.start) - first * 60) / total) * 100}%`,
+                    height: `calc(${((minutes(m.end) - minutes(m.start)) / total) * 100}% - 3px)`,
+                  }}
                 >
-                  <strong>{s.name[language]}</strong>
-                  <span><bdi dir="ltr">{clock(s.start)} – {clock(s.end)}</bdi></span>
-                  <span>{text.section} {s.section}</span>
+                  <strong>{courseName(s, language)}</strong>
+                  <span><bdi dir="ltr">{m.start} – {m.end}</bdi></span>
+                  <span>{t.tablePage.section} {s.section}</span>
                 </div>
-              ))}
+              )))}
             </div>
           </div>
         ))}
-
       </div>
+
+      {noTime.length > 0 && (
+        <p className="no-time">{t.tablePage.noTime}: {noTime.map((s) => courseName(s, language)).join(t.comma)}</p>
+      )}
     </div>
   );
 }

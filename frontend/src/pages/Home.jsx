@@ -1,10 +1,6 @@
 import { GraduationCap, BookOpen } from "lucide-react";
-import { getPlan } from "../api";
-import useLoad from "../useLoad";
 
-function Home({ t }) {
-  const plan = useLoad(getPlan); // same numbers as the Plan page
-
+function Home({ t, plan, goToPlan }) {
   return (
     <div className="home-page">
 
@@ -13,6 +9,16 @@ function Home({ t }) {
         <h2>{t.welcome}</h2>
         <p>{t.welcomeText}</p>
       </div>
+
+      {/* No plan yet, or not confirmed */}
+      {!plan?.confirmed && (
+        <div className="sra">
+          <div className="notice row">
+            <strong className="grow">{plan ? t.homePage.notConfirmed : t.homePage.noPlan}</strong>
+            <button type="button" className="btn primary" onClick={goToPlan}>{plan ? t.homePage.review : t.homePage.upload}</button>
+          </div>
+        </div>
+      )}
 
       {/* Academic summary */}
       <div className="academic-summary">
@@ -23,7 +29,7 @@ function Home({ t }) {
           </div>
           <div>
             <p>{t.gpa}</p>
-            <h3>{plan?.officialGpa}</h3>
+            <h3>{plan?.computed?.gpa ?? "-"}</h3>
             <span>{t.homePage.outOf}</span>
           </div>
         </div>
@@ -34,7 +40,7 @@ function Home({ t }) {
           </div>
           <div>
             <p>{t.completedHours}</p>
-            <h3>{plan?.officialHours}</h3>
+            <h3>{plan?.computed?.hours ?? "-"}</h3>
             <span>{t.creditHours}</span>
           </div>
         </div>
