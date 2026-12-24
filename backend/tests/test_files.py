@@ -131,6 +131,13 @@ def test_a_line_that_gives_orders_is_only_text():
     assert len(plan["ignored"]) == 1
 
 
+def test_missing_hours_never_lose_the_grade():
+    page = words(("110108101", "", "B", "2024-1"), ("1910011100", "", "", "2024-1"), ("110108103", "3", "B", "2024-1"))
+    plan = parse_plan(page, catalog())
+    assert [c["grade"] for c in plan["courses"]] == ["B", "", "B"]
+    assert [(q["type"], q["row"]) for q in plan["questions"]] == [("GRADE_UNCLEAR", 2)]
+
+
 def photo(change):
     import cv2
     image = change(cv2.imread(str(DATA / "plans/s1003-plan.png")))

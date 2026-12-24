@@ -24,6 +24,12 @@ export function reasonText(reason, names, t, language) {
   return details ? `${sentence}: ${details}${grade}` : sentence + grade;
 }
 
+// "Approved" and "rejected" are only for schedules above 18 hours.
+// For the others the advisor gives an opinion: "looks good" or "needs changes".
+export function reviewStatus(status, needsApproval, t) {
+  return (needsApproval ? t.tablePage.reviewStatus : t.tablePage.adviceStatus)[status];
+}
+
 export function wishText(wish, names, t, language) {
   const name = names[wish.course] ? courseName(names[wish.course], language) : wish.course;
   return (t.wishes[wish.type] ?? wish.type)

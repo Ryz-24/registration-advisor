@@ -11,14 +11,20 @@ router = APIRouter(prefix="/api/auth")
 
 
 class Register(BaseModel):
-    username: str = Field(max_length=40)
+    username: str = Field(max_length=100)
     name: str = Field(max_length=100)
     password: str = Field(max_length=200)
 
 
 class Login(BaseModel):
-    username: str = Field(max_length=40)
+    username: str = Field(max_length=100)
     password: str = Field(max_length=200)
+
+
+def _clean(username):
+    """A student number or an email. Emails ignore upper and lower case."""
+    username = username.strip()
+    return username.lower() if "@" in username else username
 
 
 def _public(user):
@@ -32,8 +38,8 @@ def _cookie(response, raw):
 
 @router.post("/register")
 def register(body: Register, response: Response):
-    username = body.username.strip()
-    if not re.fullmatch(r"[\w.\-]{3,40}", username):
+    username = _clean(body.username)
+    if not re.fullmatch(r"[\w.\-]{3,40}|[\w.+\-]+@[\w\-]+(\.[\w\-]+)+", username):
         raise ApiError(400, "BAD_USERNAME")
     if not body.name.strip():
         raise ApiError(400, "NAME_NEEDED")
@@ -53,7 +59,7 @@ def register(body: Register, response: Response):
 def login(body: Login, response: Response):
     # Two steps on purpose: a wrong password must not undo anything saved.
     with connect() as con:
-        user = check_login(con, body.username.strip(), body.password)
+        user = check_login(con, _clean(body.username), body.password)
         raw = start_session(con, user["id"])
     _cookie(response, raw)
     return _public(user)

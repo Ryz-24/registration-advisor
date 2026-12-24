@@ -3,6 +3,6 @@ uvicorn[standard]
 python-multipart
 python-dotenv
 pdfplumber
-rapidocr-onnxruntime
+rapidocr-onnxruntime>=1.4.4
 httpx
 pytest

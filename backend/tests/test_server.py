@@ -180,3 +180,11 @@ def test_adding_a_course_that_is_already_there(app):
     assert c.get("/api/plan").json()["confirmed"] and len(c.get("/api/plan").json()["courses"]) == 20
     r = c.post("/api/plan/edit", json={"add": {"code": "110101241", "grade": "A", "term": "2026-1"}})
     assert len(r.json()["courses"]) == 21
+
+
+def test_login_with_an_email(app):
+    person(app, "Sara@hu.edu.jo")
+    person(app, "sara@HU.edu.jo", "long-enough")
+    for bad in ("sara@", "@x.com", "a b"):
+        r = TestClient(app).post("/api/auth/register", json={"username": bad, "name": "x", "password": "long-enough"})
+        assert r.json()["error"] == "BAD_USERNAME"

@@ -88,6 +88,12 @@ def _read_row(beside, code_word):
     spots = [i for i, w in enumerate(rest) if _is_hours(w)]
     row = {"credits": None, "grade": "", "status": "not_taken", "term": term, "raw_grade": "", "sure": 1.0}
     if not spots:
+        if term:  # a course with a term WAS taken: never drop its grade silently
+            grades = [w for w in rest if read_grade(w["text"])]
+            row["status"] = "unclear"  # becomes a question; the hours come from the catalog
+            if grades:
+                row["grade"], row["status"] = read_grade(grades[-1]["text"])
+                row["raw_grade"], row["sure"] = grades[-1]["text"], grades[-1]["sure"]
         return row
     row["credits"] = int(rest[spots[-1]]["text"])
     after = rest[spots[-1] + 1:]
