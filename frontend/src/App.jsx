@@ -1,122 +1,172 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import { GraduationCap, LockKeyhole, UserRound, Eye, EyeOff, Menu, X } from "lucide-react";
+import "./App.css";
+import Home from "./pages/Home";
+import Sidebar from "./components/Sidebar";
+import en from "./translations/en";
+import ar from "./translations/ar";
 
 function App() {
-  const [count, setCount] = useState(0)
+
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [activePage, setActivePage] = useState("home");
+  const [showPassword, setShowPassword] = useState(false);
+  const [language, setLanguage] = useState("en");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isArabic = language === "ar";
+  const t = isArabic ? ar : en;
+
+  function handleLogin(e) {
+    e.preventDefault();
+    setIsLoggedIn(true);
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app" dir={isArabic ? "rtl" : "ltr"}>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      {/* Language switcher */}
+      {!isLoggedIn && (
+        <div className="language-switcher">
+          <button
+            className={language === "en" ? "selected" : ""}
+            onClick={() => setLanguage("en")}
+          >
+            EN
+          </button>
+          <button
+            className={language === "ar" ? "selected" : ""}
+            onClick={() => setLanguage("ar")}
+          >
+            عربي
+          </button>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {!isLoggedIn ? (
+        /* Login page */
+        <main className="login-page">
+          <section className="login-card">
+
+            <div className="login-brand">
+              <div className="brand-icon">
+                <GraduationCap size={38} />
+              </div>
+              <h1>SRA.</h1>
+              <p>{t.title}</p>
+            </div>
+
+            <div className="login-form-section">
+              <h2>{t.login}</h2>
+              <p className="login-description">{t.description}</p>
+
+              <form onSubmit={handleLogin}>
+                <label>{t.universityId}</label>
+                <div className="input-group">
+                  <UserRound size={19} />
+                  <input
+                    type="text"
+                    dir={isArabic ? "rtl" : "ltr"}
+                    placeholder={t.idPlaceholder}
+                    required
+                  />
+                </div>
+
+                <label>{t.password}</label>
+                <div className="input-group">
+                  <LockKeyhole size={19} />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    dir="ltr"
+                    lang="en"
+                    placeholder={t.passwordPlaceholder}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
+
+                <button type="submit" className="login-button">
+                  {t.button}
+                </button>
+              </form>
+            </div>
+
+            <div className="login-footer">
+              {t.subtitle}
+            </div>
+
+          </section>
+        </main>
+      ) : (
+        /* Main application */
+
+        <div className="dashboard">
+
+          <header className="top-header">
+
+            <div className="header-left">
+              <button
+                className="menu-button"
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+              >
+                {sidebarOpen ? <X size={25} /> : <Menu size={25} />}
+              </button>
+
+              <div className="dashboard-brand">
+                <GraduationCap size={30} />
+                <h1>SRA.</h1>
+              </div>
+            </div>
+
+            <div className="header-actions">
+              <button onClick={() => setLanguage(isArabic ? "en" : "ar")}>
+                {isArabic ? "EN" : "عربي"}
+              </button>
+              <button onClick={() => {
+                setIsLoggedIn(false);
+                setSidebarOpen(false);
+              }}>
+                {t.logout}
+              </button>
+            </div>
+
+          </header>
+
+          {/* Sidebar and page content */}
+          <div className="dashboard-layout">
+
+            <Sidebar
+              activePage={activePage}
+              setActivePage={setActivePage}
+              isOpen={sidebarOpen}
+              setIsOpen={setSidebarOpen}
+              t={t}
+            />
+
+            <main className="dashboard-content">
+              {activePage === "home" && <Home t={t} />}
+
+              {activePage !== "home" && (
+                <h2>
+                  {activePage === "ask" ? t.ask :
+                    activePage === "plan" ? t.plan :
+                      t.table}
+                </h2>
+              )}
+            </main>
+
+          </div>
+
+        </div>
+
+      )}
+    </div>
+  );
 }
 
-export default App
+export default App;

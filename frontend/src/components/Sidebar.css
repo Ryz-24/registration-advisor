@@ -1,0 +1,95 @@
+
+/* Hamburger button */
+
+.menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #454545;
+  cursor: pointer;
+  padding: 7px;
+  border-radius: 6px;
+}
+
+.menu-button:hover {
+  background: #eeeeee;
+}
+
+
+/* Sidebar */
+
+.sidebar {
+  width: 0;
+  flex-shrink: 0;
+  min-height: calc(100vh - 76px);
+  background: #454545;
+  padding: 25px 0;
+  overflow: hidden;
+  transition: width 0.3s ease, padding 0.3s ease;
+}
+
+.sidebar.open {
+  width: 250px;
+  padding: 25px 15px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: white;
+  text-align: left;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.2s;
+  white-space: nowrap;
+}
+
+.sidebar-link:hover,
+.sidebar-link.active {
+  background: #a51e22;
+}
+
+/* Arabic support */
+
+.app[dir="rtl"] .sidebar-link {
+  text-align: right;
+}
+
+.menu-button {
+  flex-shrink: 0;
+}
+
+.sidebar-link:hover,
+.sidebar-link.active {
+  background: #a51e22;
+}
+
+/* Arabic support */
+
+.app[dir="rtl"] .sidebar {
+  left: auto;
+  right: 0;
+  transform: translateX(100%);
+}
+
+.app[dir="rtl"] .sidebar.open {
+  transform: translateX(0);
+}
+
+.app[dir="rtl"] .sidebar-link {
+  text-align: right;
+}
